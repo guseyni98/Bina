@@ -1,238 +1,989 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Alder Apartment · Forme Studio</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Residence 12B — 3D Walkthrough</title>
 <style>
-:root{--paper:#f3f1e9;--ink:#282d26;--muted:#62695f;--line:#c8c9bc;--rust:#a44d34}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px "DM Sans",Arial,sans-serif}
-button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
-.shell{position:fixed;inset:0;display:flex;flex-direction:column}header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 4vw}
-header{height:70px;border-bottom:1px solid var(--line);flex:none}.brand{font:bold 24px Georgia,serif;letter-spacing:-1.5px;display:flex;align-items:center;gap:12px}
-.mark{width:27px;height:27px;background:repeating-linear-gradient(125deg,var(--ink) 0 3px,transparent 3px 6px);border-radius:50%}
-.mono,dt,footer,.count{font:11px/1.5 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.13em}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,26%);min-height:0}
-.stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(#cacbbe 0.8px,transparent 0.9px) 0 0/16px 16px}
-canvas{width:100%;height:100%;display:block}.heading{position:absolute;top:4%;left:5.5%;pointer-events:none}
-h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.055em;margin:0}h1{font-size:clamp(32px,4.7vw,80px);line-height:1.15}
-.eyebrow{color:var(--rust);margin:0 0 6px}.compass,.hint{position:absolute;bottom:4%;margin:0;background:var(--paper);padding:5px 8px}
-.compass{right:5%}.hint{left:5%;border:0}.hint[hidden]{display:none}aside{border-left:1px solid var(--line);padding:clamp(18px,2.6vw,52px);display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,5vh,60px);overflow:auto}
-.count{color:var(--rust)}h2{font-size:clamp(34px,3.2vw,56px);margin:8px 0 10px}#note{line-height:1.55;color:var(--muted);margin:0}
-dl{border-block:1px solid var(--line);padding:12px 0;margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:7px}dt{color:var(--muted)}dd{margin:0;text-align:right;font-size:13px}
-nav button{display:flex;align-items:center;gap:15px;border:0;border-bottom:1px solid var(--line);background:transparent;width:100%;text-align:left;padding:13px 4px}
-nav button span{font:11px monospace;color:var(--muted)}nav button[aria-current=true]{color:var(--rust);font-weight:bold}
-nav button[aria-current=true]::after{content:'●';font-size:9px;margin-left:auto}footer{position:relative;height:44px;border-top:1px solid var(--line);flex:none}
-#progress{position:absolute;top:-1px;left:0;height:2px;width:100%;background:var(--rust);transform-origin:left;transform:scaleX(0)}
-#error{position:absolute;top:48%;left:8%;right:8%;text-align:center;background:var(--paper)}.track{height:460vh}
-@media(max-width:750px){header{height:48px}.brand{font-size:21px}.mono,dt,footer,.count{font-size:10px}main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}aside{border:0;border-top:1px solid var(--line);padding:13px 4vw;gap:12px;max-height:42dvh;display:block}.heading{top:4%}h2{font-size:29px;margin:3px 0}#note{font-size:13px}dl{display:flex;flex-wrap:wrap;gap:5px 9px;margin:7px 0;padding:6px 0}dd{font-size:12px;margin-right:8px}nav{display:flex;gap:4px}nav button{width:auto;flex:1;justify-content:center;white-space:nowrap;padding:10px 0;font-size:12px;border:1px solid var(--line)}nav button span,nav button[aria-current=true]::after{display:none}nav button[aria-current=true]{border-color:var(--rust)}footer{height:28px}}
-@media(max-height:550px) and (min-width:751px){aside{justify-content:flex-start}header{height:46px}footer{height:28px}}
+  /* ============================================================
+     BASE
+  ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  :root {
+    --ink:      #f4f1ea;
+    --ink-dim:  rgba(244, 241, 234, 0.60);
+    --line:     rgba(255, 255, 255, 0.14);
+    --panel:    rgba(13, 16, 21, 0.66);
+    --accent:   #e0a878;
+  }
+
+  body {
+    background: #0a0c10;
+    color: var(--ink);
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* WebGL canvas fills the viewport, behind everything */
+  #webgl {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  /* Soft cinematic vignette over the 3D */
+  #vignette {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(125% 95% at 50% 44%,
+      rgba(0,0,0,0) 34%, rgba(0,0,0,0.30) 70%, rgba(0,0,0,0.68) 100%);
+  }
+
+  /* This element is what actually gives us scroll distance */
+  #scroll-space { height: 700vh; width: 1px; }
+
+  /* ============================================================
+     UI OVERLAY
+  ============================================================ */
+  #ui {
+    --pad: clamp(16px, 2.4vw, 34px);
+    position: fixed; inset: 0; z-index: 10;
+    padding: var(--pad);
+    pointer-events: none;
+  }
+
+  /* ---- Brand ---- */
+  .brand {
+    position: absolute; top: var(--pad); left: var(--pad);
+    pointer-events: none;
+  }
+  .brand-mark {
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 0.38em; text-transform: uppercase;
+  }
+  .brand-mark span { color: var(--accent); margin: 0 0.08em; }
+  .brand-sub {
+    margin-top: 7px;
+    font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  /* ---- Info card ---- */
+  #info-card {
+    position: absolute; top: var(--pad); right: var(--pad);
+    width: min(334px, calc(100vw - var(--pad) * 2));
+    padding: 18px 22px 22px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    backdrop-filter: blur(18px) saturate(130%);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+  }
+  .card-top {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10px; letter-spacing: 0.3em;
+    color: var(--ink-dim);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .card-top .sep { opacity: 0.4; }
+  #card-index { color: var(--accent); }
+
+  #card-title {
+    margin: 0 0 8px;
+    font-size: 21px; font-weight: 400; letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .card-meta {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-dim);
+    margin-bottom: 14px;
+  }
+  .card-meta .dot {
+    width: 3px; height: 3px; border-radius: 50%;
+    background: var(--accent); opacity: 0.9;
+  }
+  #card-desc {
+    margin: 0 0 14px;
+    font-size: 12.5px; line-height: 1.62;
+    color: rgba(244, 241, 234, 0.78);
+  }
+  .features {
+    list-style: none; margin: 0 0 14px; padding: 0;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .features li {
+    position: relative;
+    padding-left: 16px;
+    font-size: 11.5px; line-height: 1.4;
+    color: rgba(244, 241, 234, 0.68);
+  }
+  .features li::before {
+    content: "";
+    position: absolute; left: 0; top: 6px;
+    width: 5px; height: 5px;
+    border: 1px solid var(--accent);
+    transform: rotate(45deg);
+  }
+  .note {
+    margin: 0; padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 10.5px; line-height: 1.5; font-style: italic;
+    color: rgba(244, 241, 234, 0.45);
+  }
+
+  /* ---- Room selector ---- */
+  #room-nav {
+    position: absolute; left: 50%; bottom: var(--pad);
+    transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    max-width: calc(100vw - var(--pad) * 2);
+    pointer-events: auto;
+  }
+  .room-btn {
+    appearance: none;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(13, 16, 21, 0.60);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--ink);
+    font: inherit; font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .3s ease, border-color .3s ease, color .3s ease, transform .25s ease;
+  }
+  .room-btn .num { font-size: 9px; opacity: 0.5; letter-spacing: 0.1em; }
+  .room-btn:hover { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.32); }
+  .room-btn.is-active {
+    background: var(--ink); color: #0a0c10; border-color: var(--ink);
+  }
+  .room-btn.is-active .num { opacity: 0.55; }
+
+  /* ---- Scroll hint ---- */
+  #scroll-hint {
+    position: absolute; left: 50%; bottom: calc(var(--pad) + 66px);
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    pointer-events: none;
+    font-size: 9.5px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--ink-dim);
+    transition: opacity .6s ease;
+  }
+  #scroll-hint .chev {
+    width: 1px; height: 36px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.75), rgba(255,255,255,0));
+    animation: chevDrop 1.9s cubic-bezier(.45,.05,.55,.95) infinite;
+  }
+  @keyframes chevDrop {
+    0%, 100% { transform: translateY(-4px) scaleY(0.6); opacity: 0.2; }
+    50%      { transform: translateY(6px)  scaleY(1);   opacity: 1; }
+  }
+
+  /* ---- Top progress bar ---- */
+  #progress {
+    position: fixed; top: 0; left: 0; right: 0; height: 2px;
+    background: rgba(255, 255, 255, 0.07);
+    z-index: 11; pointer-events: none;
+  }
+  #progress-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #c98a5b, #f0d9b5);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    will-change: transform;
+  }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 760px) {
+    .brand-sub { display: none; }
+    #info-card {
+      top: auto;
+      bottom: calc(var(--pad) + 76px);
+      left: var(--pad); right: var(--pad);
+      width: auto;
+      padding: 14px 16px 16px;
+    }
+    .features, .note { display: none; }
+    #card-desc { margin-bottom: 0; font-size: 12px; }
+    #scroll-hint { display: none; }
+    .room-btn { padding: 9px 13px; font-size: 10px; }
+  }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 </head>
 <body>
-<div class="shell">
-<header><div class="brand"><i class="mark"></i>Forme Studio</div><span class="mono">Residential studies / 01</span></header>
-<main><section class="stage" aria-label="Animated apartment model"><canvas aria-label="Furnished cutaway apartment"></canvas>
-<div class="heading"><p class="mono eyebrow">Residential walkthrough</p><h1>The Alder Apartment</h1></div>
-<button class="mono hint" id="hint">↓ &nbsp; Scroll to explore</button><span class="mono compass">↗ &nbsp; Axonometric</span><p role="alert" id="error" hidden></p></section>
-<aside><article aria-live="polite" aria-atomic="true"><div class="count" id="count">View 01 / 04</div><h2 id="room">Overview</h2><p id="note">A cutaway study of an apartment in oak, clay and sage.</p>
-<dl><dt>Area</dt><dd id="area">70 m²</dd><dt>Features</dt><dd id="features">Three furnished zones</dd></dl></article>
-<nav aria-label="Camera views"></nav></aside></main>
-<footer><i id="progress"></i><span>Apartment 01</span><span id="percent">Tour progress · 0%</span></footer></div>
-<div class="track" aria-hidden="true"></div>
-<script type="module">
-const $ = selector => document.querySelector(selector);
-const views = [
-  ['Overview','70 m²','Three furnished zones','A cutaway study of an apartment in oak, clay and sage.'],
-  ['Living room','24 m²','Linen sofa · woven rug','A low table anchors the conversation area. A reading lamp casts a warm accent beside the sofa.'],
-  ['Kitchen','18 m²','Oak dining · sage cabinetry','The dining table sits between the open living space and a run of sage cabinets.'],
-  ['Bedroom','28 m²','Double bed · oak headboard','Clay-colored linen and a slatted headboard frame the sleeping area behind a partial-height partition.']
-];
-// Change this to "./apartment.glb" to use a Blender export. Units are meters,
-// Y is up, and the floor is centered at (0,0,0). Keep lights and UI independent.
-const MODEL_URL = '';
-async function start(){
-  const THREE = await import('three');
-  if(!window.gsap || !window.ScrollTrigger) throw Error('Animation libraries unavailable');
+
+  <!-- 3D canvas -->
+  <canvas id="webgl"></canvas>
+  <div id="vignette"></div>
+
+  <!-- Fixed HUD -->
+  <div id="ui">
+    <div class="brand">
+      <div class="brand-mark">ATELIER<span>·</span>NORTH</div>
+      <div class="brand-sub">Residence 12B &nbsp;—&nbsp; Level 12</div>
+    </div>
+
+    <aside id="info-card">
+      <div class="card-top">
+        <span id="card-index">01</span><span class="sep">/</span><span>05</span>
+      </div>
+      <div id="card-body">
+        <h2 id="card-title">Apartment Overview</h2>
+        <div class="card-meta">
+          <span id="card-area">148 m²</span>
+          <span class="dot"></span>
+          <span id="card-meta">3 Bed · 2 Bath</span>
+        </div>
+        <p id="card-desc"></p>
+        <ul id="card-features" class="features"></ul>
+        <p id="card-note" class="note"></p>
+      </div>
+    </aside>
+
+    <nav id="room-nav" aria-label="Room selector"></nav>
+
+    <div id="scroll-hint">
+      <span>Scroll to explore</span>
+      <div class="chev"></div>
+    </div>
+  </div>
+
+  <div id="progress"><div id="progress-fill"></div></div>
+
+  <!-- Scroll distance -->
+  <div id="scroll-space"></div>
+
+  <!-- GSAP (classic scripts, available on window before the module runs) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
+  <!-- Three.js via import map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.161.0/build/three.module.js"
+    }
+  }
+  </script>
+
+  <script type="module">
+  import * as THREE from 'three';
+
+  const gsap = window.gsap;
+  const ScrollTrigger = window.ScrollTrigger;
   gsap.registerPlugin(ScrollTrigger);
-  const canvas = $('canvas'), stage = $('.stage');
-  const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-  renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(38,1,.06,150);
-  scene.add(new THREE.HemisphereLight(0xfff3de,0xd4c7ad,2.2));
-  const sun=new THREE.DirectionalLight(0xffe6bd,3.1);
-  sun.position.set(-7,13,9);sun.castShadow=true;
-  Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:40});
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;scene.add(sun);
-  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.ShadowMaterial({opacity:.15}));
-  shadow.rotation.x=-Math.PI/2;shadow.position.y=-.34;shadow.receiveShadow=true;scene.add(shadow);
 
-  function buildApartment(){
-    const group=new THREE.Group(), materials=new Map();
-    const clay='#bd7357', sage='#7f967b', oak='#ad8159', cream='#eee4cd', ink='#414740';
-    function mesh(geo,color,x,y,z){
-      if(!materials.has(color)) materials.set(color,new THREE.MeshStandardMaterial({color,roughness:.83}));
-      const m=new THREE.Mesh(geo,materials.get(color));m.position.set(x,y,z);
-      m.castShadow=m.receiveShadow=true;group.add(m);return m;
-    }
-    const box=(x,y,z,w,h,d,c)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z);
-    const drum=(x,y,z,top,base,h,c)=>mesh(new THREE.CylinderGeometry(top,base,h,36),c,x,y,z);
-    function legs(x,z,w,d,h){
-      for(const dx of [-w/2,w/2]) for(const dz of [-d/2,d/2]) box(x+dx,h/2,z+dz,.08,h,.08,oak);
-    }
-    function plant(x,z,s){
-      drum(x,.24*s,z,.28*s,.21*s,.48*s,clay);
-      for(let i=0;i<12;i++){
-        const a=i*2.4,r=(i%3+1)*.095*s;
-        const leaf=mesh(new THREE.SphereGeometry(1,10,8),['#647957','#82906c','#506c4b'][i%3],x+Math.cos(a)*r,(.69+i%4*.09)*s,z+Math.sin(a)*r);
-        leaf.scale.set(.12*s,.38*s,.10*s);leaf.rotation.z=-Math.cos(a)*.55;leaf.rotation.x=Math.sin(a)*.55;
-      }
-    }
-    // The 10 × 7 m floor uses alternating staggered boards.
-    box(0,-.18,0,10.18,.30,7.18,'#a6957e');
-    const boards=['#d9b78e','#dec099','#d3b189','#e2c6a2'];
-    for(let row=0;row<21;row++){
-      for(let start=-5-(row%2)*1.25;start<5;start+=2.5){
-        const left=Math.max(-5,start),right=Math.min(5,start+2.5);
-        box((left+right)/2,-.016,-3.5+(row+.5)/3,right-left-.009,.032,.328,boards[(row+Math.floor(start+7))%4]);
-      }
-    }
-    box(0,1.35,-3.5,10.12,2.7,.13,cream);
-    box(-5,1.15,0,.13,2.3,7.05,cream);
-    box(1,.87,-1.75,.13,1.74,3.5,cream);
-    box(1,.57,2.95,.13,1.14,1.1,cream);
-    // Window assembly on the long rear wall.
-    box(-2.2,1.85,-3.41,4.2,1.32,.09,oak);
-    box(-2.2,1.85,-3.348,4.04,1.17,.04,'#d5e4de');
-    for(const x of [-3.55,-2.2,-.85]) box(x,1.85,-3.31,.045,1.2,.06,cream);
-    // Living area, with modular cushions and an ochre-striped flatweave.
-    box(-2,.021,1.65,4.6,.042,2.98,'#bb9471');
-    for(let i=0;i<24;i++) box(-4.22+i*.19,.046,1.65,.028,.007,2.9,'#d6b695');
-    box(-2.35,.25,.46,3.02,.34,1.04,oak);
-    box(-2.35,.69,.05,3.02,.80,.23,sage);
-    for(let i=0;i<3;i++) box(-3.27+i*.92,.50,.54,.90,.23,.79,'#a6b49b');
-    for(const x of [-3.79,-.91]) box(x,.53,.48,.20,.6,1.05,sage);
-    for(const x of [-3.32,-1.46]) box(x,.83,.31,.42,.42,.18,cream).rotation.z=.17;
-    drum(-2.3,.36,1.95,.71,.71,.11,oak);drum(-2.3,.17,1.95,.34,.38,.32,'#8f684c');
-    box(-2.45,.44,1.95,.45,.055,.30,cream).rotation.y=.24;
-    drum(-4.4,.055,.18,.26,.26,.11,ink);drum(-4.4,.82,.18,.027,.027,1.55,ink);
-    drum(-4.4,1.59,.18,.22,.37,.39,'#ddae6b');
-    plant(-4.35,2.72,1.28);
-    // Dining setting and galley appliances.
-    for(let i=0;i<5;i++){
-      const x=-4.25+i*.94;box(x,.45,-2.96,.925,.9,.88,sage);
-      box(x,.73,-2.505,.28,.035,.04,ink);
-    }
-    box(-2.37,.946,-2.96,4.76,.095,1,'#e6decc');
-    box(-3.65,1.002,-2.95,.81,.02,.55,ink);
-    for(const x of [-3.86,-3.45]) for(const z of [-3.08,-2.82]) drum(x,1.02,z,.095,.095,.014,'#747871');
-    box(-1.05,1.001,-2.96,.75,.02,.48,'#83918a');box(-1.05,1.14,-3.22,.045,.29,.045,ink);
-    legs(-2,-1.35,1.62,.60,.73);box(-2,.79,-1.35,2,.12,.91,oak);
-    for(const x of [-2.55,-1.45]) for(const dir of [-1,1]){
-      const z=-1.35+dir*.72;legs(x,z,.31,.31,.4);box(x,.44,z,.48,.08,.46,cream);
-      box(x,.67,z+dir*.19,.48,.39,.07,oak);
-    }
-    drum(-2,.98,-1.35,.12,.19,.27,clay);
-    // Bedroom with fluted joinery, folded coverlet and framed artwork.
-    box(3,.23,-.7,2.34,.43,3.26,oak);box(3,.53,-.7,2.29,.29,3.19,cream);
-    box(3,.71,-.20,2.30,.12,2.10,clay);
-    box(3,.79,.58,2.32,.06,.47,'#d39770');
-    box(3,.81,-2.36,2.62,1.36,.12,oak);
-    for(let i=0;i<23;i++) box(1.77+i*.11,.83,-2.27,.044,1.32,.06,'#c39b70');
-    for(const x of [2.43,3.57]) box(x,.78,-1.84,.91,.17,.55,'#f5ebd7');
-    box(4.57,.27,-1.93,.62,.54,.62,oak);
-    drum(4.57,.62,-1.93,.08,.13,.16,clay);drum(4.57,.82,-1.93,.15,.23,.26,cream);
-    box(3,1.96,-3.40,1.16,1.19,.07,oak);box(3,1.96,-3.35,1.03,1.06,.04,'#e7d9b9');
-    const art=drum(3,2,-3.31,.35,.35,.018,clay);art.rotation.x=Math.PI/2;
-    plant(4.35,2.6,1.6);box(2.85,.035,1.83,2.5,.07,1.06,'#a2ab91');
-    return group;
-  }
-  if(MODEL_URL){
-    const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-    const {scene:model}=await new GLTFLoader().loadAsync(MODEL_URL);
-    model.traverse(node=>{if(node.isMesh) node.castShadow=node.receiveShadow=true;});
-    scene.add(model);
-  }else scene.add(buildApartment());
+  /* ================================================================
+     0.  CONSTANTS  —  the whole floor plan lives in these numbers
+     ================================================================
+     Coordinate system:  X = east/west, Z = north/south, Y = up.
+     The apartment footprint is 14 × 10 units (treat 1 unit = 1 metre).
+     X ∈ [-7, 7]   Z ∈ [-5, 5]
+     Wall height 3.0 (nice architectural 3.1 m ceiling feel).
+  ================================================================ */
+  const WALL_H = 3.0;
+  const WALL_T = 0.16;
 
-  // Each leg interpolates eye and target together. Intermediate points lift
-  // the camera over furniture and carry it through the open circulation strip.
-  const v=a=>new THREE.Vector3(...a);
-  const stops=[
-    [[9,12,15],[0,.30,0]],
-    [[-.05,2.05,3.2],[-2.75,.69,.47]],
-    [[.40,1.95,.18],[-2.55,1.03,-2.65]],
-    [[1.65,1.87,2.85],[3.2,.80,-1.45]]
-  ];
-  const via=[
-    [[2.6,5.6,6.1],[-1.7,.53,.65]],
-    [[.64,2.17,1.32],[-2.4,.84,-.8]],
-    [[1.02,2.1,1.4],[1.8,.82,-1.7]]
-  ];
-  const legs=via.map((mid,i)=>[0,1].map(k=>new THREE.CatmullRomCurve3([v(stops[i][k]),v(mid[k]),v(stops[i+1][k])])));
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  let target=0,position=0,active=-1,dirty=true,previous=performance.now(),lastPercent=-1;
-  const buttons=views.map(([name],i)=>{
-    const button=document.createElement('button');
-    button.innerHTML='<span>0'+(i+1)+'</span>'+name;
-    button.onclick=()=>go(i);$('nav').append(button);return button;
+  /* ================================================================
+     1.  RENDERER / SCENE / CAMERA
+  ================================================================ */
+  const canvas   = document.getElementById('webgl');
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance'
   });
-  function go(i){
-    const limit=document.documentElement.scrollHeight-innerHeight;
-    scrollTo({top:limit*i/3,behavior:motion.matches?'instant':'smooth'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+  renderer.toneMapping       = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.outputColorSpace  = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0c10);
+  // A very light fog just to sink the far corners of the plinth into the dark
+  scene.fog = new THREE.FogExp2(0x0a0c10, 0.0075);
+
+  const camera = new THREE.PerspectiveCamera(
+    48,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    220
+  );
+  camera.position.set(15.5, 17, 20.5);
+
+  /* ================================================================
+     2.  LIGHTING  —  warm key + cool fill + per-room practicals
+  ================================================================ */
+  const hemi = new THREE.HemisphereLight(0xbcd2ff, 0x2a2118, 0.55);
+  scene.add(hemi);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.22);
+  scene.add(ambient);
+
+  // Key light: warm, casts the main shadows
+  const key = new THREE.DirectionalLight(0xfff0d8, 2.6);
+  key.position.set(-13, 21, 12);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left   = -16;
+  key.shadow.camera.right  =  16;
+  key.shadow.camera.top    =  16;
+  key.shadow.camera.bottom = -16;
+  key.shadow.camera.near   = 1;
+  key.shadow.camera.far    = 75;
+  key.shadow.bias          = -0.0004;
+  key.shadow.normalBias    = 0.028;
+  key.target.position.set(0, 0, 0);
+  scene.add(key, key.target);
+
+  // Cool rim/fill from the opposite side so walls aren't flat black
+  const fill = new THREE.DirectionalLight(0x93b0ff, 0.55);
+  fill.position.set(14, 9, -15);
+  scene.add(fill);
+
+  // Warm practicals inside each room (no shadows → cheap)
+  function practical(x, y, z, color, intensity = 16, dist = 9) {
+    const l = new THREE.PointLight(color, intensity, dist, 2);
+    l.position.set(x, y, z);
+    scene.add(l);
+    return l;
   }
-  $('#hint').onclick=()=>go(1);
-  addEventListener('keydown',event=>{
-    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey) return;
-    const step={ArrowLeft:-1,ArrowRight:1}[event.key];
-    if(step){event.preventDefault();go(Math.max(0,Math.min(3,Math.round(target*3)+step)));}
-  });
-  const trigger=ScrollTrigger.create({start:0,end:()=>ScrollTrigger.maxScroll(window),onUpdate:self=>{target=self.progress;}});
-  function resize(){
-    const {width,height}=stage.getBoundingClientRect();
-    renderer.setSize(width,height,false);camera.aspect=width/height;
-    camera.updateProjectionMatrix();dirty=true;ScrollTrigger.refresh();target=trigger.progress;
+  practical(-3.8, 2.55, 2.6, 0xffc890, 18, 10);  // living
+  practical( 4.2, 2.55, 2.8, 0xfff0cf, 16, 10);  // kitchen
+  practical(-3.6, 2.55, -2.6, 0xffd6a5, 15, 9);  // bedroom
+  practical( 5.2, 2.45, -3.2, 0xd9e9ff, 13, 8);  // bathroom
+  practical( 1.6, 2.55, -0.8, 0xffe7c4, 10, 7);  // hall
+
+  /* ================================================================
+     3.  MATERIAL LIBRARY
+  ================================================================ */
+  const std = (color, roughness = 0.85, metalness = 0) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+  const MAT = {
+    wall:      std(0xf1ece3, 0.96),
+    wallExt:   std(0xe3dccf, 0.96),
+    plinth:    std(0x181c23, 0.90),
+
+    floorLiv:  std(0xc7a67c, 0.72),
+    floorKit:  std(0xd7d3ca, 0.62),
+    floorBed:  std(0xb99a78, 0.80),
+    floorHall: std(0xc9c5bc, 0.70),
+    floorBath: std(0xc6ced2, 0.42),
+
+    rug:       std(0x6c7683, 1.00),
+    rugBed:    std(0x7d8794, 1.00),
+
+    wood:      std(0x9c7750, 0.68),
+    woodDark:  std(0x584435, 0.72),
+    cabinet:   std(0x8e949b, 0.60),
+    stoneTop:  std(0xe8e4dc, 0.35),
+    white:     std(0xf6f4ef, 0.55),
+    duvet:     std(0xe4e6e8, 0.90),
+
+    fabric:    std(0x6f7a86, 0.98),
+    fabric2:   std(0x9aa4af, 0.98),
+
+    metal:     std(0x9aa0a7, 0.30, 0.85),
+    tv:        std(0x0d1015, 0.25, 0.40),
+    pot:       std(0x8a7f72, 0.90),
+    plant:     std(0x4c6b4f, 0.90),
+    water:     std(0xb9d4e0, 0.15),
+
+    lamp: new THREE.MeshStandardMaterial({
+      color: 0xfff0d6, emissive: 0xffcf94, emissiveIntensity: 1.6, roughness: 0.7
+    }),
+    glass: new THREE.MeshStandardMaterial({
+      color: 0xcfe6f2, roughness: 0.08, metalness: 0,
+      transparent: true, opacity: 0.16, side: THREE.DoubleSide
+    })
+  };
+
+  /* ================================================================
+     4.  GEOMETRY HELPERS
+     ----------------------------------------------------------------
+     We reuse ONE unit BoxGeometry and scale meshes. Very cheap.
+  ================================================================ */
+  const world   = new THREE.Group();
+  scene.add(world);
+
+  const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+
+  /** Add a scaled box directly to the world. */
+  function box(w, h, d, mat, x, y, z, ry = 0, opts = {}) {
+    const m = new THREE.Mesh(UNIT_BOX, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    m.castShadow    = opts.cast    !== false;
+    m.receiveShadow = opts.receive !== false;
+    world.add(m);
+    return m;
   }
-  new ResizeObserver(resize).observe(stage);resize();position=target;
-  const eye=v([0,0,0]),look=v([0,0,0]);
-  function frame(now){
-    requestAnimationFrame(frame);
-    const dt=Math.min(.1,(now-previous)/1000);previous=now;
-    if(!dirty && position===target) return;
-    position+=motion.matches?target-position:(target-position)*(1-Math.exp(-9*dt));
-    if(Math.abs(target-position)<.00004) position=target;
-    const t=position*3,leg=Math.min(2,Math.floor(t)),u=t-leg;
-    const eased=u*u*(3-2*u);
-    legs[leg][0].getPoint(eased,eye);legs[leg][1].getPoint(eased,look);
-    // Fit the wide cutaway to portrait viewports before descending indoors.
-    if(leg===0){const fit=Math.max(1,1.26/camera.aspect);
-      eye.sub(look).multiplyScalar(1+(fit-1)*(1-eased)).add(look);}
-    camera.position.copy(eye);camera.lookAt(look);renderer.render(scene,camera);dirty=false;
-    const idx=Math.round(t),pct=Math.round(position*100);
-    if(idx!==active){
-      active=idx;const [name,area,features,note]=views[idx];
-      $('#count').textContent='View 0'+(idx+1)+' / 04';
-      $('#room').textContent=name;$('#area').textContent=area;$('#features').textContent=features;$('#note').textContent=note;
-      buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===idx)));
-      $('.compass').textContent=idx?'◎  Interior':'↗  Axonometric';
+
+  /** Create an empty group (a furniture "anchor"). */
+  function group(x, y, z, ry = 0) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = ry;
+    world.add(g);
+    return g;
+  }
+
+  /** Add a scaled box as a child of a group. */
+  function part(parent, w, h, d, mat, x, y, z, ry = 0, opts = {}) {
+    const m = new THREE.Mesh(UNIT_BOX, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    m.castShadow    = opts.cast    !== false;
+    m.receiveShadow = opts.receive !== false;
+    parent.add(m);
+    return m;
+  }
+
+  /**
+   * Build a wall from (x1,z1) to (x2,z2).
+   * The box's local +X is aligned to the wall direction:
+   *   local +X  →  ( cos ry, 0, -sin ry )
+   * so ry = atan2(-dz, dx)
+   */
+  function wall(x1, z1, x2, z2, h = WALL_H, mat = MAT.wall) {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    return box(
+      len, h, WALL_T, mat,
+      (x1 + x2) / 2, h / 2, (z1 + z2) / 2,
+      Math.atan2(-dz, dx)
+    );
+  }
+
+  /** A thin floor slab for one room. */
+  function floorArea(x1, z1, x2, z2, mat) {
+    box(x2 - x1, 0.08, z2 - z1, mat,
+        (x1 + x2) / 2, -0.04, (z1 + z2) / 2, 0, { cast: false });
+  }
+
+  /* ================================================================
+     5.  THE SHELL  —  plinth, floors, walls
+     ================================================================ */
+
+  // Dark "model plinth" the whole apartment sits on
+  box(15.8, 0.6, 11.8, MAT.plinth, 0, -0.38, 0, 0, { receive: true });
+
+  // ---- Room floors (each a different material → readable from above) ----
+  floorArea(-7,  0,  0,  5, MAT.floorLiv);   // living room
+  floorArea( 0,  0,  7,  5, MAT.floorKit);   // kitchen + dining
+  floorArea(-7, -5,  0,  0, MAT.floorBed);   // bedroom
+  floorArea( 0, -5,  3, -1.5, MAT.floorHall); // hall (west leg)
+  floorArea( 0, -1.5, 7,  0, MAT.floorHall);  // hall (east leg)
+  floorArea( 3, -5,  7, -1.5, MAT.floorBath); // bathroom
+
+  // ---- Exterior shell ----
+  wall(-7, -5,  7, -5, WALL_H, MAT.wallExt);  // north
+  wall(-7,  5,  7,  5, WALL_H, MAT.wallExt);  // south
+  wall(-7, -5, -7,  5, WALL_H, MAT.wallExt);  // west
+  wall( 7, -5,  7,  5, WALL_H, MAT.wallExt);  // east
+
+  // ---- Interior partitions (gaps = doorways / open-plan arches) ----
+  // Wall along Z = 0 (separates living/kitchen band from sleeping wing)
+  wall(-7.0,  0, -4.0,  0);   // …  doorway to bedroom at x ∈ [-4.0, -2.8]
+  wall(-2.8,  0,  1.5,  0);   // …  open arch to hall at x ∈ [1.5, 3.0]
+  wall( 3.0,  0,  7.0,  0);
+
+  // Bedroom east wall (solid, fully separates bedroom from hall)
+  wall( 0, -5,  0,  0);
+
+  // Partial stub between living room and kitchen (open-plan feel)
+  wall( 0,  3.2, 0,  5);
+
+  // Bathroom enclosure
+  wall( 3, -5,   3, -1.5);    // west wall
+  wall( 3, -1.5, 4.2, -1.5);  // south wall (left of door)
+  wall( 5.4, -1.5, 7, -1.5);  // south wall (right of door)
+
+  /* ================================================================
+     6.  FURNITURE  —  procedural, room by room
+     ================================================================ */
+
+  /* ---------------------------------------------------------------
+     LIVING ROOM   x ∈ [-7, 0]   z ∈ [0, 5]
+  ----------------------------------------------------------------*/
+  (function livingRoom() {
+    // Area rug
+    box(4.6, 0.02, 3.6, MAT.rug, -3.9, 0.02, 2.6, 0, { cast: false });
+
+    // Corner sofa. Local +Z = "facing" → rotated 90° so it faces east (+X).
+    const sofa = group(-6.05, 0, 2.6, Math.PI / 2);
+    part(sofa, 2.95, 0.34, 0.98, MAT.fabric,  0.00, 0.24,  0.00); // base
+    part(sofa, 2.95, 0.66, 0.24, MAT.fabric,  0.00, 0.66, -0.37); // backrest
+    part(sofa, 0.24, 0.52, 0.98, MAT.fabric, -1.36, 0.56,  0.00); // arm
+    part(sofa, 0.24, 0.52, 0.98, MAT.fabric,  1.36, 0.56,  0.00); // arm
+    part(sofa, 2.42, 0.16, 0.76, MAT.fabric2, 0.00, 0.47,  0.06); // seat cushions
+    part(sofa, 0.78, 0.44, 0.18, MAT.fabric2, -0.62, 0.66, -0.24);
+    part(sofa, 0.78, 0.44, 0.18, MAT.fabric2,  0.62, 0.66, -0.24);
+
+    // Coffee table
+    const ct = group(-4.3, 0, 2.6, 0);
+    part(ct, 1.00, 0.09, 1.70, MAT.wood,     0,    0.42,  0);
+    part(ct, 0.08, 0.40, 0.08, MAT.woodDark, -0.40, 0.20, -0.72);
+    part(ct, 0.08, 0.40, 0.08, MAT.woodDark,  0.40, 0.20, -0.72);
+    part(ct, 0.08, 0.40, 0.08, MAT.woodDark, -0.40, 0.20,  0.72);
+    part(ct, 0.08, 0.40, 0.08, MAT.woodDark,  0.40, 0.20,  0.72);
+
+    // Media wall against the Z = 0 partition
+    const media = group(-1.70, 0, 0.34, 0);
+    part(media, 2.20, 0.42, 0.42, MAT.woodDark, 0, 0.21, 0);
+    part(media, 1.85, 1.02, 0.06, MAT.tv,       0, 1.42, 0.02);
+
+    // Accent armchair (faces the coffee table → -Z)
+    const chair = group(-3.30, 0, 4.15, Math.PI);
+    part(chair, 0.90, 0.35, 0.85, MAT.fabric2,  0.00, 0.22,  0.00);
+    part(chair, 0.90, 0.60, 0.18, MAT.fabric2,  0.00, 0.62, -0.34);
+    part(chair, 0.16, 0.45, 0.85, MAT.fabric2, -0.37, 0.50,  0.00);
+    part(chair, 0.16, 0.45, 0.85, MAT.fabric2,  0.37, 0.50,  0.00);
+
+    // Floor lamp in the corner
+    const lamp = group(-6.40, 0, 4.30, 0);
+    part(lamp, 0.30, 0.04, 0.30, MAT.metal, 0, 0.02, 0);
+    part(lamp, 0.04, 1.60, 0.04, MAT.metal, 0, 0.80, 0);
+    part(lamp, 0.36, 0.30, 0.36, MAT.lamp,  0, 1.70, 0);
+
+    // Plant
+    const plant = group(-6.35, 0, 0.75, 0);
+    part(plant, 0.44, 0.42, 0.44, MAT.pot, 0, 0.21, 0);
+    const foliage = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.58, 0),
+      MAT.plant
+    );
+    foliage.position.set(0, 1.02, 0);
+    foliage.castShadow = true;
+    plant.add(foliage);
+  })();
+
+  /* ---------------------------------------------------------------
+     KITCHEN + DINING   x ∈ [0, 7]   z ∈ [0, 5]
+  ----------------------------------------------------------------*/
+  (function kitchen() {
+    // Tall units at the north end of the east wall
+    box(0.65, 2.20, 0.90, MAT.cabinet, 6.60, 1.10, 0.60);
+
+    // Run of base units along the east wall
+    box(0.62, 0.88, 3.20, MAT.cabinet,  6.60, 0.44, 2.80);
+    box(0.72, 0.06, 3.35, MAT.stoneTop, 6.60, 0.91, 2.80);
+
+    // Run of base units along the south wall
+    box(3.90, 0.88, 0.55, MAT.cabinet,  5.00, 0.44, 4.66);
+    box(4.05, 0.06, 0.68, MAT.stoneTop, 5.00, 0.91, 4.66);
+
+    // Island + top
+    box(1.80, 0.86, 1.00, MAT.cabinet,  4.00, 0.43,  2.20);
+    box(2.00, 0.07, 1.20, MAT.stoneTop, 4.00, 0.895, 2.20);
+
+    // Two stools on the north side of the island
+    [-0.50, 0.50].forEach((dx) => {
+      const s = group(4.00 + dx, 0, 1.22, 0);
+      part(s, 0.36, 0.06, 0.36, MAT.woodDark, 0, 0.66, 0);
+      part(s, 0.05, 0.66, 0.05, MAT.metal,    0, 0.33, 0);
+    });
+
+    // Pendant over the island (small emissive landmark)
+    const pend = group(4.0, 0, 2.2, 0);
+    part(pend, 0.05, 0.9, 0.05, MAT.metal, 0, 2.6, 0);
+    part(pend, 0.34, 0.22, 0.34, MAT.lamp, 0, 2.16, 0);
+
+    // Dining table
+    box(1.90, 0.08, 1.00, MAT.wood, 1.90, 0.75, 3.30);
+    [[-0.82, -0.40], [0.82, -0.40], [-0.82, 0.40], [0.82, 0.40]].forEach(([dx, dz]) => {
+      box(0.07, 0.74, 0.07, MAT.woodDark, 1.90 + dx, 0.37, 3.30 + dz);
+    });
+
+    // Four chairs around the table
+    [[1.25, 2.42, 0], [2.55, 2.42, 0], [1.25, 4.14, Math.PI], [2.55, 4.14, Math.PI]]
+      .forEach(([x, z, ry]) => {
+        const c = group(x, 0, z, ry);
+        part(c, 0.46, 0.07, 0.46, MAT.wood,     0, 0.45,  0.00);
+        part(c, 0.42, 0.44, 0.06, MAT.wood,     0, 0.70, -0.20);
+        part(c, 0.05, 0.45, 0.05, MAT.woodDark, -0.18, 0.22, -0.18);
+        part(c, 0.05, 0.45, 0.05, MAT.woodDark,  0.18, 0.22, -0.18);
+        part(c, 0.05, 0.45, 0.05, MAT.woodDark, -0.18, 0.22,  0.18);
+        part(c, 0.05, 0.45, 0.05, MAT.woodDark,  0.18, 0.22,  0.18);
+      });
+  })();
+
+  /* ---------------------------------------------------------------
+     BEDROOM   x ∈ [-7, 0]   z ∈ [-5, 0]
+  ----------------------------------------------------------------*/
+  (function bedroom() {
+    // Rug
+    box(3.0, 0.02, 2.4, MAT.rugBed, -4.2, 0.02, -2.1, 0, { cast: false });
+
+    // Bed (headboard against the north wall)
+    box(2.10, 0.34, 2.20, MAT.woodDark, -4.00, 0.17, -3.75); // frame
+    box(2.00, 0.26, 2.10, MAT.white,    -4.00, 0.47, -3.75); // mattress
+    box(2.00, 0.14, 1.30, MAT.duvet,    -4.00, 0.66, -3.30); // duvet
+    box(0.80, 0.18, 0.45, MAT.white,    -4.55, 0.72, -4.50); // pillow
+    box(0.80, 0.18, 0.45, MAT.white,    -3.45, 0.72, -4.50); // pillow
+    box(2.40, 1.00, 0.14, MAT.woodDark, -4.00, 0.90, -4.84); // headboard
+
+    // Nightstands
+    box(0.50, 0.48, 0.42, MAT.wood, -5.38, 0.24, -4.48);
+    box(0.50, 0.48, 0.42, MAT.wood, -2.62, 0.24, -4.48);
+
+    // Full-height wardrobe against the hall wall
+    box(0.60, 2.20, 2.60, MAT.woodDark, -0.42, 1.10, -2.60);
+
+    // Low dresser against the west wall
+    box(0.50, 0.80, 1.50, MAT.wood, -6.62, 0.40, -1.60);
+  })();
+
+  /* ---------------------------------------------------------------
+     BATHROOM   x ∈ [3, 7]   z ∈ [-5, -1.5]
+  ----------------------------------------------------------------*/
+  (function bathroom() {
+    // Freestanding tub in the NE corner
+    box(1.70, 0.60, 0.88, MAT.white, 6.05, 0.30, -4.32);
+    box(1.50, 0.10, 0.68, MAT.water, 6.05, 0.57, -4.32);
+
+    // Walk-in shower in the NW corner
+    box(1.30, 0.06, 1.30, MAT.stoneTop, 3.75, 0.03, -4.20, 0, { cast: false });
+    box(0.04, 2.00, 1.30, MAT.glass,    4.42, 1.00, -4.20, 0, { cast: false });
+    box(1.30, 2.00, 0.04, MAT.glass,    3.75, 1.00, -3.54, 0, { cast: false });
+
+    // Vanity against the south wall
+    box(1.55, 0.85, 0.50, MAT.cabinet,  6.15, 0.43, -1.86);
+    box(1.65, 0.06, 0.58, MAT.stoneTop, 6.15, 0.88, -1.86);
+    box(0.50, 0.12, 0.36, MAT.white,    6.15, 0.96, -1.86);
+
+    // Toilet against the west wall
+    box(0.42, 0.40, 0.58, MAT.white, 3.42, 0.20, -2.70);
+    box(0.44, 0.55, 0.20, MAT.white, 3.42, 0.45, -3.02);
+  })();
+
+  /* ---------------------------------------------------------------
+     HALLWAY
+  ----------------------------------------------------------------*/
+  (function hallway() {
+    // Runner
+    box(2.40, 0.02, 0.90, MAT.rug, 2.00, 0.02, -0.75, 0, { cast: false });
+
+    // Slim console against the bedroom wall
+    box(0.34, 0.78, 1.30, MAT.wood, 0.28, 0.39, -2.60);
+
+    // Framed artwork above it
+    box(0.04, 0.70, 0.50, MAT.woodDark, 0.13, 1.60, -2.60);
+  })();
+
+  /* ================================================================
+     7.  CAMERA CHOREOGRAPHY
+     ----------------------------------------------------------------
+     A single Catmull-Rom curve for the camera POSITION and a second
+     one for the LOOK-AT TARGET. Because both curves have the same
+     number of control points, u = i/(n-1) lands exactly on control
+     point i — so we can pin room presets to those exact u values.
+  ================================================================ */
+  const CAM_KEYS = [
+    //  u = 0.00  →  OVERVIEW
+    { p: [ 15.5, 17.0, 20.5 ], t: [  0.0,  0.5,  0.5 ] },
+    //  u = 0.083  descent
+    { p: [ 11.0, 13.0, 16.0 ], t: [  0.0,  0.5,  1.0 ] },
+    //  u = 0.167  approach living room
+    { p: [  3.0,  6.5,  9.5 ], t: [ -3.5,  0.8,  2.0 ] },
+
+    //  u = 0.25  →  LIVING ROOM
+    { p: [ -0.90, 1.75, 4.35 ], t: [ -6.20, 1.05, 2.20 ] },
+    //  u = 0.333  lift over the open plan
+    { p: [ -1.60, 5.60, 5.40 ], t: [  1.50, 0.90, 2.20 ] },
+    //  u = 0.417  descend into kitchen
+    { p: [  0.60, 3.00, 2.60 ], t: [  4.50, 0.95, 2.60 ] },
+
+    //  u = 0.50  →  KITCHEN & DINING
+    { p: [  1.40, 1.75, 1.15 ], t: [  6.20, 1.05, 3.40 ] },
+    //  u = 0.583  lift and cross the partition
+    { p: [  0.60, 5.60, 0.60 ], t: [ -3.00, 0.90, -2.00 ] },
+    //  u = 0.667  drop into the bedroom
+    { p: [ -1.80, 3.20, -0.30 ], t: [ -4.50, 0.90, -3.00 ] },
+
+    //  u = 0.75  →  BEDROOM
+    { p: [ -2.50, 1.75, -1.05 ], t: [ -5.90, 1.00, -4.10 ] },
+    //  u = 0.833  lift over the hall
+    { p: [ -1.60, 5.60, -0.80 ], t: [  3.50, 0.90, -2.50 ] },
+    //  u = 0.917  drop through the bathroom door
+    { p: [  3.20, 3.40, -1.00 ], t: [  6.00, 0.90, -3.60 ] },
+
+    //  u = 1.00  →  BATHROOM
+    { p: [  3.85, 1.75, -2.05 ], t: [  6.30, 1.00, -4.35 ] }
+  ];
+
+  const camPath = new THREE.CatmullRomCurve3(
+    CAM_KEYS.map(k => new THREE.Vector3(...k.p)),
+    false, 'centripetal'
+  );
+  const tgtPath = new THREE.CatmullRomCurve3(
+    CAM_KEYS.map(k => new THREE.Vector3(...k.t)),
+    false, 'centripetal'
+  );
+
+  /* ================================================================
+     8.  ROOM DATA  (drives both the nav buttons and the info card)
+  ================================================================ */
+  const ROOMS = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      u: 0 / 12,
+      title: 'Apartment Overview',
+      area: '148 m²',
+      meta: '3 Bed · 2 Bath · Open Plan',
+      desc: 'A south-west corner residence: one continuous living–dining–kitchen band facing the sun, with a quiet sleeping wing set back to the north.',
+      features: [
+        'South-west aspect, dual exposure',
+        '3.1 m structural ceiling height',
+        'Engineered oak floors throughout'
+      ],
+      note: 'Scroll, drag, or use the buttons below to fly through the plan.'
+    },
+    {
+      id: 'living',
+      label: 'Living',
+      u: 3 / 12,
+      title: 'Living Room',
+      area: '34 m²',
+      meta: 'Seats 6 · Media Wall',
+      desc: 'The social heart of the plan. A deep corner sofa anchors the west wall, with a solid oak coffee table and a concealed media wall opposite.',
+      features: [
+        'Wool-bouclé corner sofa, 2.95 m',
+        'Solid oak coffee table',
+        'Recessed media wall + concealed cabling'
+      ],
+      note: 'Afternoon light from 3 pm — the warmest room in the apartment.'
+    },
+    {
+      id: 'kitchen',
+      label: 'Kitchen & Dining',
+      u: 6 / 12,
+      title: 'Kitchen & Dining',
+      area: '31 m²',
+      meta: 'Island · Dining for 4–6',
+      desc: 'A working kitchen wrapped around two walls, with a stone-topped island that doubles as a breakfast bar and a separate dining table by the south window.',
+      features: [
+        'Stone-topped island with two stools',
+        'Full-height integrated tall units',
+        'Dining table for four, expandable to six'
+      ],
+      note: 'Cross-ventilated by the east lightwell — smoke clears fast.'
+    },
+    {
+      id: 'bedroom',
+      label: 'Bedroom',
+      u: 9 / 12,
+      title: 'Principal Bedroom',
+      area: '26 m²',
+      meta: 'King Bed · Full Wardrobe',
+      desc: 'Set back from the street façade, the bedroom is the calm end of the plan: a king bed on the north wall, a full-height wardrobe opposite, and a low dresser.',
+      features: [
+        'King bed with upholstered headboard',
+        'Full-height wardrobe, 2.6 m run',
+        'Blackout blinds and acoustic lining'
+      ],
+      note: 'The quietest room — every wall here is an interior partition.'
+    },
+    {
+      id: 'bathroom',
+      label: 'Bathroom',
+      u: 12 / 12,
+      title: 'Bathroom',
+      area: '12 m²',
+      meta: 'Tub · Rain Shower',
+      desc: 'A compact, hard-working wet room: freestanding tub in the corner, a walk-in rain shower behind glass, and a stone vanity under the skylight.',
+      features: [
+        'Freestanding soaking tub',
+        'Walk-in rain shower, frameless glass',
+        'Heated stone floor + wall-hung vanity'
+      ],
+      note: 'Skylight sits directly above the vanity — no artificial light needed at noon.'
     }
-    $('#hint').hidden=position>.025;
-    if(pct!==lastPercent){$('#percent').textContent='Tour progress · '+pct+'%';lastPercent=pct;}
-    $('#progress').style.transform='scaleX('+position+')';
+  ];
+
+  /* ================================================================
+     9.  UI WIRING
+  ================================================================ */
+  const ui = {
+    body:     document.getElementById('card-body'),
+    index:    document.getElementById('card-index'),
+    title:    document.getElementById('card-title'),
+    area:     document.getElementById('card-area'),
+    meta:     document.getElementById('card-meta'),
+    desc:     document.getElementById('card-desc'),
+    features: document.getElementById('card-features'),
+    note:     document.getElementById('card-note'),
+    nav:      document.getElementById('room-nav'),
+    progress: document.getElementById('progress-fill'),
+    hint:     document.getElementById('scroll-hint')
+  };
+
+  // Build the room buttons
+  const navButtons = ROOMS.map((room, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'room-btn';
+    btn.innerHTML = `<span class="num">${String(i + 1).padStart(2, '0')}</span>${room.label}`;
+    btn.addEventListener('click', () => scrollToPreset(i));
+    ui.nav.appendChild(btn);
+    return btn;
+  });
+
+  let activeIndex = -1;
+
+  /** Update the info card + active button. */
+  function setActive(i, animate = true) {
+    if (i === activeIndex) return;
+    activeIndex = i;
+
+    const r = ROOMS[i];
+    ui.index.textContent    = String(i + 1).padStart(2, '0');
+    ui.title.textContent    = r.title;
+    ui.area.textContent     = r.area;
+    ui.meta.textContent     = r.meta;
+    ui.desc.textContent     = r.desc;
+    ui.note.textContent     = r.note;
+    ui.features.innerHTML   = r.features.map(f => `<li>${f}</li>`).join('');
+
+    navButtons.forEach((b, k) => b.classList.toggle('is-active', k === i));
+
+    if (animate) {
+      gsap.fromTo(ui.body,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', overwrite: true }
+      );
+    }
   }
-  requestAnimationFrame(frame);
-}
-window.addEventListener('DOMContentLoaded',()=>start().catch(err=>{
-  console.error(err);$('#error').hidden=false;
-  $('#error').textContent='The 3D tour could not load. Check your internet connection and WebGL support, then reload.';
-  $('#hint').hidden=true;
-}));
-</script>
+
+  /* ================================================================
+     10.  SCROLL  →  PROGRESS  (with GSAP damping via `scrub`)
+     ================================================================ */
+  const state = { p: 0 };   // normalised camera-path progress, 0 → 1
+
+  const masterTween = gsap.to(state, {
+    p: 1,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: '#scroll-space',
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 1.1,             // ← the damping / smoothing
+      invalidateOnRefresh: true
+    }
+  });
+
+  const masterST = masterTween.scrollTrigger;
+
+  /** Smooth-scroll the page so the camera lands on a preset. */
+  function scrollToPreset(i) {
+    const u = ROOMS[i].u;
+    const y = masterST.start + u * (masterST.end - masterST.start);
+    window.scrollTo({ top: y, behavior: 'smooth' });
+  }
+
+  /* Keyboard navigation (←/↑ previous, →/↓ next, Home/End jump) */
+  window.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'ArrowDown':
+      case 'ArrowRight':
+      case 'PageDown':
+        e.preventDefault();
+        scrollToPreset(Math.min(activeIndex + 1, ROOMS.length - 1));
+        break;
+      case 'ArrowUp':
+      case 'ArrowLeft':
+      case 'PageUp':
+        e.preventDefault();
+        scrollToPreset(Math.max(activeIndex - 1, 0));
+        break;
+      case 'Home':
+        e.preventDefault();
+        scrollToPreset(0);
+        break;
+      case 'End':
+        e.preventDefault();
+        scrollToPreset(ROOMS.length - 1);
+        break;
+    }
+  });
+
+  /* ================================================================
+     11.  RENDER LOOP
+  ================================================================ */
+  const lookTarget = new THREE.Vector3();
+  let lastUIProgress = -1;
+
+  function updateActiveFromProgress(u) {
+    // Each preset "owns" the middle of its slice of the timeline.
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < ROOMS.length; i++) {
+      const d = Math.abs(u - ROOMS[i].u);
+      if (d < bestDist) { bestDist = d; best = i; }
+    }
+    setActive(best);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    const u = THREE.MathUtils.clamp(state.p, 0, 1);
+
+    // ---- Drive the camera along both splines ----
+    camPath.getPoint(u, camera.position);
+    tgtPath.getPoint(u, lookTarget);
+    camera.lookAt(lookTarget);
+
+    // ---- HUD ----
+    if (Math.abs(u - lastUIProgress) > 0.0008) {
+      lastUIProgress = u;
+      ui.progress.style.transform = `scaleX(${u})`;
+      ui.hint.style.opacity = u > 0.02 ? '0' : '1';
+      updateActiveFromProgress(u);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  /* ================================================================
+     12.  RESIZE
+  ================================================================ */
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    ScrollTrigger.refresh();
+  });
+
+  /* ================================================================
+     13.  BOOT
+  ================================================================ */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+
+  setActive(0, false);   // populate the card immediately, no fade
+  animate();
+  </script>
 </body>
 </html>
