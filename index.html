@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Alder Apartment · Forme Studio</title>
+<style>
+:root{--paper:#f3f1e9;--ink:#282d26;--muted:#62695f;--line:#c8c9bc;--rust:#a44d34}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px "DM Sans",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+.shell{position:fixed;inset:0;display:flex;flex-direction:column}header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 4vw}
+header{height:70px;border-bottom:1px solid var(--line);flex:none}.brand{font:bold 24px Georgia,serif;letter-spacing:-1.5px;display:flex;align-items:center;gap:12px}
+.mark{width:27px;height:27px;background:repeating-linear-gradient(125deg,var(--ink) 0 3px,transparent 3px 6px);border-radius:50%}
+.mono,dt,footer,.count{font:11px/1.5 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.13em}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,26%);min-height:0}
+.stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(#cacbbe 0.8px,transparent 0.9px) 0 0/16px 16px}
+canvas{width:100%;height:100%;display:block}.heading{position:absolute;top:4%;left:5.5%;pointer-events:none}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.055em;margin:0}h1{font-size:clamp(32px,4.7vw,80px);line-height:1.15}
+.eyebrow{color:var(--rust);margin:0 0 6px}.compass,.hint{position:absolute;bottom:4%;margin:0;background:var(--paper);padding:5px 8px}
+.compass{right:5%}.hint{left:5%;border:0}.hint[hidden]{display:none}aside{border-left:1px solid var(--line);padding:clamp(18px,2.6vw,52px);display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,5vh,60px);overflow:auto}
+.count{color:var(--rust)}h2{font-size:clamp(34px,3.2vw,56px);margin:8px 0 10px}#note{line-height:1.55;color:var(--muted);margin:0}
+dl{border-block:1px solid var(--line);padding:12px 0;margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:7px}dt{color:var(--muted)}dd{margin:0;text-align:right;font-size:13px}
+nav button{display:flex;align-items:center;gap:15px;border:0;border-bottom:1px solid var(--line);background:transparent;width:100%;text-align:left;padding:13px 4px}
+nav button span{font:11px monospace;color:var(--muted)}nav button[aria-current=true]{color:var(--rust);font-weight:bold}
+nav button[aria-current=true]::after{content:'●';font-size:9px;margin-left:auto}footer{position:relative;height:44px;border-top:1px solid var(--line);flex:none}
+#progress{position:absolute;top:-1px;left:0;height:2px;width:100%;background:var(--rust);transform-origin:left;transform:scaleX(0)}
+#error{position:absolute;top:48%;left:8%;right:8%;text-align:center;background:var(--paper)}.track{height:460vh}
+@media(max-width:750px){header{height:48px}.brand{font-size:21px}.mono,dt,footer,.count{font-size:10px}main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}aside{border:0;border-top:1px solid var(--line);padding:13px 4vw;gap:12px;max-height:42dvh;display:block}.heading{top:4%}h2{font-size:29px;margin:3px 0}#note{font-size:13px}dl{display:flex;flex-wrap:wrap;gap:5px 9px;margin:7px 0;padding:6px 0}dd{font-size:12px;margin-right:8px}nav{display:flex;gap:4px}nav button{width:auto;flex:1;justify-content:center;white-space:nowrap;padding:10px 0;font-size:12px;border:1px solid var(--line)}nav button span,nav button[aria-current=true]::after{display:none}nav button[aria-current=true]{border-color:var(--rust)}footer{height:28px}}
+@media(max-height:550px) and (min-width:751px){aside{justify-content:flex-start}header{height:46px}footer{height:28px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+</head>
+<body>
+<div class="shell">
+<header><div class="brand"><i class="mark"></i>Forme Studio</div><span class="mono">Residential studies / 01</span></header>
+<main><section class="stage" aria-label="Animated apartment model"><canvas aria-label="Furnished cutaway apartment"></canvas>
+<div class="heading"><p class="mono eyebrow">Residential walkthrough</p><h1>The Alder Apartment</h1></div>
+<button class="mono hint" id="hint">↓ &nbsp; Scroll to explore</button><span class="mono compass">↗ &nbsp; Axonometric</span><p role="alert" id="error" hidden></p></section>
+<aside><article aria-live="polite" aria-atomic="true"><div class="count" id="count">View 01 / 04</div><h2 id="room">Overview</h2><p id="note">A cutaway study of an apartment in oak, clay and sage.</p>
+<dl><dt>Area</dt><dd id="area">70 m²</dd><dt>Features</dt><dd id="features">Three furnished zones</dd></dl></article>
+<nav aria-label="Camera views"></nav></aside></main>
+<footer><i id="progress"></i><span>Apartment 01</span><span id="percent">Tour progress · 0%</span></footer></div>
+<div class="track" aria-hidden="true"></div>
+<script type="module">
+const $ = selector => document.querySelector(selector);
+const views = [
+  ['Overview','70 m²','Three furnished zones','A cutaway study of an apartment in oak, clay and sage.'],
+  ['Living room','24 m²','Linen sofa · woven rug','A low table anchors the conversation area. A reading lamp casts a warm accent beside the sofa.'],
+  ['Kitchen','18 m²','Oak dining · sage cabinetry','The dining table sits between the open living space and a run of sage cabinets.'],
+  ['Bedroom','28 m²','Double bed · oak headboard','Clay-colored linen and a slatted headboard frame the sleeping area behind a partial-height partition.']
+];
+// Change this to "./apartment.glb" to use a Blender export. Units are meters,
+// Y is up, and the floor is centered at (0,0,0). Keep lights and UI independent.
+const MODEL_URL = '';
+async function start(){
+  const THREE = await import('three');
+  if(!window.gsap || !window.ScrollTrigger) throw Error('Animation libraries unavailable');
+  gsap.registerPlugin(ScrollTrigger);
+  const canvas = $('canvas'), stage = $('.stage');
+  const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(38,1,.06,150);
+  scene.add(new THREE.HemisphereLight(0xfff3de,0xd4c7ad,2.2));
+  const sun=new THREE.DirectionalLight(0xffe6bd,3.1);
+  sun.position.set(-7,13,9);sun.castShadow=true;
+  Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:40});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;scene.add(sun);
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.ShadowMaterial({opacity:.15}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=-.34;shadow.receiveShadow=true;scene.add(shadow);
+
+  function buildApartment(){
+    const group=new THREE.Group(), materials=new Map();
+    const clay='#bd7357', sage='#7f967b', oak='#ad8159', cream='#eee4cd', ink='#414740';
+    function mesh(geo,color,x,y,z){
+      if(!materials.has(color)) materials.set(color,new THREE.MeshStandardMaterial({color,roughness:.83}));
+      const m=new THREE.Mesh(geo,materials.get(color));m.position.set(x,y,z);
+      m.castShadow=m.receiveShadow=true;group.add(m);return m;
+    }
+    const box=(x,y,z,w,h,d,c)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z);
+    const drum=(x,y,z,top,base,h,c)=>mesh(new THREE.CylinderGeometry(top,base,h,36),c,x,y,z);
+    function legs(x,z,w,d,h){
+      for(const dx of [-w/2,w/2]) for(const dz of [-d/2,d/2]) box(x+dx,h/2,z+dz,.08,h,.08,oak);
+    }
+    function plant(x,z,s){
+      drum(x,.24*s,z,.28*s,.21*s,.48*s,clay);
+      for(let i=0;i<12;i++){
+        const a=i*2.4,r=(i%3+1)*.095*s;
+        const leaf=mesh(new THREE.SphereGeometry(1,10,8),['#647957','#82906c','#506c4b'][i%3],x+Math.cos(a)*r,(.69+i%4*.09)*s,z+Math.sin(a)*r);
+        leaf.scale.set(.12*s,.38*s,.10*s);leaf.rotation.z=-Math.cos(a)*.55;leaf.rotation.x=Math.sin(a)*.55;
+      }
+    }
+    // The 10 × 7 m floor uses alternating staggered boards.
+    box(0,-.18,0,10.18,.30,7.18,'#a6957e');
+    const boards=['#d9b78e','#dec099','#d3b189','#e2c6a2'];
+    for(let row=0;row<21;row++){
+      for(let start=-5-(row%2)*1.25;start<5;start+=2.5){
+        const left=Math.max(-5,start),right=Math.min(5,start+2.5);
+        box((left+right)/2,-.016,-3.5+(row+.5)/3,right-left-.009,.032,.328,boards[(row+Math.floor(start+7))%4]);
+      }
+    }
+    box(0,1.35,-3.5,10.12,2.7,.13,cream);
+    box(-5,1.15,0,.13,2.3,7.05,cream);
+    box(1,.87,-1.75,.13,1.74,3.5,cream);
+    box(1,.57,2.95,.13,1.14,1.1,cream);
+    // Window assembly on the long rear wall.
+    box(-2.2,1.85,-3.41,4.2,1.32,.09,oak);
+    box(-2.2,1.85,-3.348,4.04,1.17,.04,'#d5e4de');
+    for(const x of [-3.55,-2.2,-.85]) box(x,1.85,-3.31,.045,1.2,.06,cream);
+    // Living area, with modular cushions and an ochre-striped flatweave.
+    box(-2,.021,1.65,4.6,.042,2.98,'#bb9471');
+    for(let i=0;i<24;i++) box(-4.22+i*.19,.046,1.65,.028,.007,2.9,'#d6b695');
+    box(-2.35,.25,.46,3.02,.34,1.04,oak);
+    box(-2.35,.69,.05,3.02,.80,.23,sage);
+    for(let i=0;i<3;i++) box(-3.27+i*.92,.50,.54,.90,.23,.79,'#a6b49b');
+    for(const x of [-3.79,-.91]) box(x,.53,.48,.20,.6,1.05,sage);
+    for(const x of [-3.32,-1.46]) box(x,.83,.31,.42,.42,.18,cream).rotation.z=.17;
+    drum(-2.3,.36,1.95,.71,.71,.11,oak);drum(-2.3,.17,1.95,.34,.38,.32,'#8f684c');
+    box(-2.45,.44,1.95,.45,.055,.30,cream).rotation.y=.24;
+    drum(-4.4,.055,.18,.26,.26,.11,ink);drum(-4.4,.82,.18,.027,.027,1.55,ink);
+    drum(-4.4,1.59,.18,.22,.37,.39,'#ddae6b');
+    plant(-4.35,2.72,1.28);
+    // Dining setting and galley appliances.
+    for(let i=0;i<5;i++){
+      const x=-4.25+i*.94;box(x,.45,-2.96,.925,.9,.88,sage);
+      box(x,.73,-2.505,.28,.035,.04,ink);
+    }
+    box(-2.37,.946,-2.96,4.76,.095,1,'#e6decc');
+    box(-3.65,1.002,-2.95,.81,.02,.55,ink);
+    for(const x of [-3.86,-3.45]) for(const z of [-3.08,-2.82]) drum(x,1.02,z,.095,.095,.014,'#747871');
+    box(-1.05,1.001,-2.96,.75,.02,.48,'#83918a');box(-1.05,1.14,-3.22,.045,.29,.045,ink);
+    legs(-2,-1.35,1.62,.60,.73);box(-2,.79,-1.35,2,.12,.91,oak);
+    for(const x of [-2.55,-1.45]) for(const dir of [-1,1]){
+      const z=-1.35+dir*.72;legs(x,z,.31,.31,.4);box(x,.44,z,.48,.08,.46,cream);
+      box(x,.67,z+dir*.19,.48,.39,.07,oak);
+    }
+    drum(-2,.98,-1.35,.12,.19,.27,clay);
+    // Bedroom with fluted joinery, folded coverlet and framed artwork.
+    box(3,.23,-.7,2.34,.43,3.26,oak);box(3,.53,-.7,2.29,.29,3.19,cream);
+    box(3,.71,-.20,2.30,.12,2.10,clay);
+    box(3,.79,.58,2.32,.06,.47,'#d39770');
+    box(3,.81,-2.36,2.62,1.36,.12,oak);
+    for(let i=0;i<23;i++) box(1.77+i*.11,.83,-2.27,.044,1.32,.06,'#c39b70');
+    for(const x of [2.43,3.57]) box(x,.78,-1.84,.91,.17,.55,'#f5ebd7');
+    box(4.57,.27,-1.93,.62,.54,.62,oak);
+    drum(4.57,.62,-1.93,.08,.13,.16,clay);drum(4.57,.82,-1.93,.15,.23,.26,cream);
+    box(3,1.96,-3.40,1.16,1.19,.07,oak);box(3,1.96,-3.35,1.03,1.06,.04,'#e7d9b9');
+    const art=drum(3,2,-3.31,.35,.35,.018,clay);art.rotation.x=Math.PI/2;
+    plant(4.35,2.6,1.6);box(2.85,.035,1.83,2.5,.07,1.06,'#a2ab91');
+    return group;
+  }
+  if(MODEL_URL){
+    const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+    const {scene:model}=await new GLTFLoader().loadAsync(MODEL_URL);
+    model.traverse(node=>{if(node.isMesh) node.castShadow=node.receiveShadow=true;});
+    scene.add(model);
+  }else scene.add(buildApartment());
+
+  // Each leg interpolates eye and target together. Intermediate points lift
+  // the camera over furniture and carry it through the open circulation strip.
+  const v=a=>new THREE.Vector3(...a);
+  const stops=[
+    [[9,12,15],[0,.30,0]],
+    [[-.05,2.05,3.2],[-2.75,.69,.47]],
+    [[.40,1.95,.18],[-2.55,1.03,-2.65]],
+    [[1.65,1.87,2.85],[3.2,.80,-1.45]]
+  ];
+  const via=[
+    [[2.6,5.6,6.1],[-1.7,.53,.65]],
+    [[.64,2.17,1.32],[-2.4,.84,-.8]],
+    [[1.02,2.1,1.4],[1.8,.82,-1.7]]
+  ];
+  const legs=via.map((mid,i)=>[0,1].map(k=>new THREE.CatmullRomCurve3([v(stops[i][k]),v(mid[k]),v(stops[i+1][k])])));
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let target=0,position=0,active=-1,dirty=true,previous=performance.now(),lastPercent=-1;
+  const buttons=views.map(([name],i)=>{
+    const button=document.createElement('button');
+    button.innerHTML='<span>0'+(i+1)+'</span>'+name;
+    button.onclick=()=>go(i);$('nav').append(button);return button;
+  });
+  function go(i){
+    const limit=document.documentElement.scrollHeight-innerHeight;
+    scrollTo({top:limit*i/3,behavior:motion.matches?'instant':'smooth'});
+  }
+  $('#hint').onclick=()=>go(1);
+  addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey) return;
+    const step={ArrowLeft:-1,ArrowRight:1}[event.key];
+    if(step){event.preventDefault();go(Math.max(0,Math.min(3,Math.round(target*3)+step)));}
+  });
+  const trigger=ScrollTrigger.create({start:0,end:()=>ScrollTrigger.maxScroll(window),onUpdate:self=>{target=self.progress;}});
+  function resize(){
+    const {width,height}=stage.getBoundingClientRect();
+    renderer.setSize(width,height,false);camera.aspect=width/height;
+    camera.updateProjectionMatrix();dirty=true;ScrollTrigger.refresh();target=trigger.progress;
+  }
+  new ResizeObserver(resize).observe(stage);resize();position=target;
+  const eye=v([0,0,0]),look=v([0,0,0]);
+  function frame(now){
+    requestAnimationFrame(frame);
+    const dt=Math.min(.1,(now-previous)/1000);previous=now;
+    if(!dirty && position===target) return;
+    position+=motion.matches?target-position:(target-position)*(1-Math.exp(-9*dt));
+    if(Math.abs(target-position)<.00004) position=target;
+    const t=position*3,leg=Math.min(2,Math.floor(t)),u=t-leg;
+    const eased=u*u*(3-2*u);
+    legs[leg][0].getPoint(eased,eye);legs[leg][1].getPoint(eased,look);
+    // Fit the wide cutaway to portrait viewports before descending indoors.
+    if(leg===0){const fit=Math.max(1,1.26/camera.aspect);
+      eye.sub(look).multiplyScalar(1+(fit-1)*(1-eased)).add(look);}
+    camera.position.copy(eye);camera.lookAt(look);renderer.render(scene,camera);dirty=false;
+    const idx=Math.round(t),pct=Math.round(position*100);
+    if(idx!==active){
+      active=idx;const [name,area,features,note]=views[idx];
+      $('#count').textContent='View 0'+(idx+1)+' / 04';
+      $('#room').textContent=name;$('#area').textContent=area;$('#features').textContent=features;$('#note').textContent=note;
+      buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===idx)));
+      $('.compass').textContent=idx?'◎  Interior':'↗  Axonometric';
+    }
+    $('#hint').hidden=position>.025;
+    if(pct!==lastPercent){$('#percent').textContent='Tour progress · '+pct+'%';lastPercent=pct;}
+    $('#progress').style.transform='scaleX('+position+')';
+  }
+  requestAnimationFrame(frame);
+}
+window.addEventListener('DOMContentLoaded',()=>start().catch(err=>{
+  console.error(err);$('#error').hidden=false;
+  $('#error').textContent='The 3D tour could not load. Check your internet connection and WebGL support, then reload.';
+  $('#hint').hidden=true;
+}));
+</script>
+</body>
+</html>
